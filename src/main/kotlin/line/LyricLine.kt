@@ -7,8 +7,14 @@ data class LyricLine(
     fun serialize(): String {
         val minutes = (timing / 60000).toInt()
         val seconds = ((timing / 1000) % 60).toInt()
-        val frac = (timing % 1000).toInt()
-        val fracStr = if (frac < 100) "%02d".format(frac) else "%03d".format(frac)
-        return "[%02d:%02d.%s] %s".format(minutes, seconds, fracStr, text)
+        val milliseconds = timing % 1000
+        val fraction = when {
+            milliseconds == 0L -> ""
+            milliseconds % 10 == 0L -> "." + (milliseconds / 10).toString().padStart(2, '0')
+            else -> "." + milliseconds.toString().padStart(3, '0')
+        }
+        val minuteText = minutes.toString().padStart(2, '0')
+        val secondText = seconds.toString().padStart(2, '0')
+        return "[$minuteText:$secondText$fraction] $text"
     }
 }

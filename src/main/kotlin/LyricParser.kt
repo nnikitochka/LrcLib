@@ -9,21 +9,22 @@ import java.util.regex.Pattern
 
 object LyricParser {
     private val metaPattern = Pattern.compile("^\\[(\\w+):(.*)]$")
-    private val lyricPattern = Pattern.compile("\\[(\\d{2}):(\\d{2})(\\.\\d{2,3})?]")
-    private val lyricRegex = this.lyricPattern.toRegex()
+    private val lyricPattern = Pattern.compile("\\[(\\d{2}):(\\d{2})(?:\\.(\\d{2,3}))?]")
 
     fun parse(lines: List<String>): List<Line> = lines.mapIndexed { _, line -> readLine(line) }
 
     fun readLine(line: String): Line {
         if (line.isBlank()) return BlankLine()
 
-        val lyricMatcher = lyricPattern.matcher(line)
-        if (lyricMatcher.find()) {
+        val content = line.trimStart()
+        val lyricMatcher = lyricPattern.matcher(content)
+        if (lyricMatcher.lookingAt()) {
             val minutes = lyricMatcher.group(1).toInt()
             lyricMatcher.group(2).toInt().takeIf { it < 60 }?.let { seconds ->
-                val milliSeconds = lyricMatcher.group(3)?.substring(1)?.toIntOrNull() ?: 0
+                val milliSeconds = lyricMatcher.group(3).orEmpty().padEnd(3, '0').toInt()
 
-                val text = line.replace(lyricRegex, "").trim()
+                val text = content.substring(lyricMatcher.end()).trim()
+                if (lyricPattern.matcher(text).lookingAt()) return TextLine(line)
 
                 val timing = (minutes * 60 + seconds) * 1000L + milliSeconds
 
